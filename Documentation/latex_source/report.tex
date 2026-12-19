@@ -1,0 +1,562 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{codebg}{RGB}{246,246,246}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},frame=single,rulecolor=\color{black!15},
+        columns=fullflexible,keepspaces=true,showstringspaces=false,breaklines=true,
+        keywordstyle=\color{blue!60!black},commentstyle=\color{black!55},language=Python}
+\newcommand{\code}[1]{\texttt{#1}}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}
+
+\title{\textbf{Dominating Set Using Grover's Algorithm}\\[4pt]
+\large QPROG Project Report -- Guided Project 2}
+\author{Filippo Giorgi \and Davide Chirichella\\[2pt]
+\small Quantum Programming (QPROG), DSV, Stockholm University}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent We implement, in Qiskit, a quantum verifier for the Dominating Set problem and use it as the
+oracle of Grover's algorithm. The verifier takes a list of $k$ vertices and flips an output qubit if and
+only if the list is strictly increasing and its vertices form a dominating set of the input graph. It is
+built only from X, CNOT, CCNOT and multicontrolled NOT gates and returns all auxiliary qubits to
+$\lvert 0\rangle$. Every function was tested on basis states with Qiskit Aer and, in addition, evaluated
+on all possible inputs. With a unique solution, Grover's algorithm with $\lfloor \frac{\pi}{4}\sqrt{n^k}\rfloor$
+iterations finds the expected dominating set on all four test graphs, with measured success rates that
+match the theoretical value $\sin^2((2j+1)\theta)$. For an unknown number of solutions we implement the
+simplified Boyer--Brassard--H{\o}yer--Tapp (BBHT) algorithm with a budget of $4\sqrt{N}$ Grover iterations,
+a choice we justify with a quantitative analysis, and evaluate it on eleven instances, three of which have
+no solution.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+Let $G=(V,E)$ be a graph with $n$ vertices. A set $S\subseteq V$ is a \emph{dominating set} if every vertex
+is in $S$ or adjacent to a vertex of $S$. Given $G$ and $k$, the Dominating Set problem asks whether $G$ has a
+dominating set of size at most $k$; since every superset of a dominating set is dominating, this is the same
+as asking for one of size exactly $k$ (for $k\le n$). A brute-force algorithm checks the
+$\binom{n}{k}\le n^k$ subsets of size $k$. Grover's algorithm searches the $N=n^k$ lists of $k$ vertices
+with $O(\sqrt{N}) = O(n^{k/2})$ calls to a quantum verifier.
+
+The project has two parts. First (Sections~\ref{sec:graph}--\ref{sec:verifier}) we build the verifier
+circuit from smaller reversible circuits: \code{Adj}, \code{Dominated}, \code{AllDominated}, \code{Less},
+\code{Ordered} and \code{Verifier}. Then (Sections~\ref{sec:grover}--\ref{sec:bbht}) we use it as the oracle
+of Grover's algorithm, first assuming a unique solution and then with the simplified BBHT algorithm for an
+unknown number of solutions. Section~\ref{sec:tests} gives the evidence that every function is correct and
+Section~\ref{sec:experiments} contains the experimental evaluation.
+
+\paragraph{Deliverable.} The zip file contains three folders:
+\begin{itemize}
+  \item \code{Documentation/}: this report (\code{report.pdf}) and its \LaTeX{} source.
+  \item \code{Implementation/}: the code (\code{graph.py}, \code{dominating\_set\_circuits.py},
+        \code{grover.py}, \code{classical.py}, \code{main.py}), the test suite \code{tests/test\_circuits.py},
+        \code{requirements.txt} and a \code{README.md}.
+  \item \code{Experiments/}: the graphs (\code{datasets/}), the scripts that run the experiments and make the
+        plots and tables (\code{scripts/}), and all results (\code{results/}: JSON and CSV files, tables and plots).
+\end{itemize}
+
+\paragraph{Software versions.} Python 3.13.18, Qiskit 2.6.3, Qiskit Aer 0.18.4, NumPy 2.5.3 and
+Matplotlib 3.11.2. All simulations ran on a Linux machine with 2 CPU cores and 8\,GB of RAM.
+The structure of the Grover code (\code{hadamards}, \code{X\_gates}, \code{diffusion\_operator},
+phase kickback with the output qubit in $\lvert -\rangle$) follows the code of Lecture~05.
+
+%=====================================================================
+\section{Implementation}
+%=====================================================================
+\subsection{Conventions}\label{sec:conventions}
+We follow the glossary of the assignment. A register is a Python list of qubit indices with the least
+significant bit first; a vertex of an $n$-vertex graph is stored in $L=\log_2 n$ qubits ($n$ must be a power
+of two). A function that ``sets qubit $b$ to 1 iff a condition holds'' \emph{flips} $b$ iff the condition holds,
+so applying it twice restores $b$. Every function assumes that the auxiliary qubits it uses are
+$\lvert 0\rangle$ and returns them to $\lvert 0\rangle$; it only uses a \emph{prefix} of the list \code{AUX}
+and passes the rest to the functions it calls, so that auxiliary qubits are shared between consecutive calls.
+
+\paragraph{Allowed gates.} All circuits computing a Boolean function use only X, CNOT, CCNOT and
+\code{MCXGate}. The helper \code{mcx(circuit, controls, target)} applies X, CNOT, CCNOT or \code{MCXGate}
+depending on the number of controls (0, 1, 2 or more). H and Z-type gates appear only in the preparation of
+the output qubit and in the diffusion operator of Grover's algorithm, as allowed.
+
+\paragraph{Controls on 0.} Several circuits need a multicontrolled NOT that fires when the controls hold a
+given bit pattern $p$, for instance $(A,B)=(u,v)$. A control that must be 0 is obtained by surrounding the
+gate with X gates. The helper \code{pattern\_controlled\_nots(circuit, controls, patterns, target)} applies
+one such gate per pattern. Instead of applying the X gates before and after every gate (between two gates
+they would form cancelling pairs $XX=I$), it keeps track of which controls currently carry an X and only
+toggles those whose required value changes from one pattern to the next; at the end all X gates are undone.
+Since all gates have the same target and do not modify their controls, they commute, so the patterns can
+be visited in any order: we use a greedy order in which consecutive patterns differ in few bits. The circuit
+is equal to the naive one with the cancelling X pairs removed; on graph (d) the greedy order reduces the number of
+X gates of the verifier by 30\,\% compared with visiting the edges in their natural order. Figure~\ref{fig:adj} shows the result for a small graph.
+
+\subsection{Graph class (Section 1.1)}\label{sec:graph}
+\code{graph.py} defines the class \code{Graph} with the attributes \code{n} and \code{adj\_list} and the
+required methods \code{print()}, \code{set\_number\_vertices(n)}, \code{add\_edge(u,v)} and
+\code{read\_from\_file(filename)}. \code{add\_edge} adds $v$ to the list of $u$ and $u$ to the list of $v$,
+ignores an edge that is already present (in either order) and rejects self-loops and out-of-range vertices
+with a \code{ValueError}. The file format is the one of the assignment (first line $n$, then one edge
+``\code{u v}'' per line); all our graphs are stored as \code{.txt} files in \code{Experiments/datasets/}.
+A few convenience methods (\code{edges()}, \code{from\_file}, \code{from\_edges}, \code{write\_to\_file})
+are used by the rest of the code.
+
+\subsection{Adjacency circuit (Section 1.2)}
+\code{Adj(G, circuit, A, B, b)} flips $b$ iff $\{\mathrm{number}(A),\mathrm{number}(B)\}\in E$. For every edge
+$\{u,v\}$ it applies two multicontrolled NOTs with the $2L$ qubits of $A$ and $B$ as controls, one firing on
+$(A,B)=(u,v)$ and one on $(A,B)=(v,u)$. For a given basis input at most one gate fires, because the patterns
+are pairwise different (an edge is stored only once, see \code{add\_edge}); hence flipping $b$ once per gate is
+correct. The circuit uses $2|E|$ multicontrolled NOTs and no auxiliary qubits.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/circuit_adj_path4.png}
+\caption{\code{Adj} for the path $0-1-2-3$ ($L=2$). The six gates fire on $(A,B)=(2,3),(2,1),(0,1),(1,0),(1,2),(3,2)$;
+the X gates turn controls into ``controls on 0'' and are only toggled when the pattern changes.}
+\label{fig:adj}
+\end{figure}
+
+\subsection{Dominated vertex (Section 1.3)}
+\code{Dominated(G, circuit, A\_list, B, AUX, b)} flips $b$ iff vertex $\mathrm{number}(B)$ equals or is adjacent
+to some $\mathrm{number}(A_i)$. It uses $k$ auxiliary qubits $d_1,\dots,d_k$:
+\begin{enumerate}
+  \item For each $i$: \code{Adj(G, circuit, A\_i, B, d\_i)} and then \code{Equal(circuit, A\_i, B, d\_i)}.
+        \code{Equal} uses no auxiliary qubit: CNOTs from $B[j]$ to $A_i[j]$ make $A_i$ zero iff the two numbers
+        are equal, an X-wrapped multicontrolled NOT with controls $A_i$ tests this, and the CNOTs are undone.
+        Since $G$ has no self-loops, adjacency and equality never hold together, so afterwards
+        $d_i=1$ iff $A_i$ dominates $B$.
+  \item The OR is computed with De Morgan's law, $d_1\vee\dots\vee d_k=\neg(\neg d_1\wedge\dots\wedge\neg d_k)$:
+        X on every $d_i$, a multicontrolled NOT with controls $d_1,\dots,d_k$ and target $b$, X on every $d_i$
+        again, and X on $b$. (Flipping $b$ once per true $d_i$ would be wrong when two $d_i$ are 1.)
+  \item Step 1 is repeated to reset $d_1,\dots,d_k$ to $\lvert 0\rangle$.
+\end{enumerate}
+
+\subsection{All vertices dominated (Section 1.4)}
+\code{AllDominated(G, circuit, A\_list, AUX, b)} flips $b$ iff every vertex is dominated by
+$\{\mathrm{number}(A_1),\dots,\mathrm{number}(A_k)\}$, i.e.\ it is the verifier for a fixed $k$ (without the
+ordering condition). The auxiliary register is split as $[\,B\ (L)\mid e_0,\dots,e_{n-1}\ (n)\mid
+\text{qubits of } \code{Dominated}\ (k)\,]$:
+\begin{enumerate}
+  \item For each vertex $v$: write $v$ into $B$ with X gates, apply \code{Dominated} with output $e_v$, and erase
+        $v$. Between two consecutive vertices the erase of $v$ and the write of $v+1$ are merged, i.e.\ only the
+        bits of $v\oplus(v+1)$ are toggled.
+  \item One multicontrolled NOT with controls $e_0,\dots,e_{n-1}$ and target $b$ computes the AND. As noted in
+        the assignment, the $n$ results must all be available at this point, so they need $n$ different qubits.
+  \item Step 1 is repeated to reset $e_0,\dots,e_{n-1}$.
+\end{enumerate}
+The function has an optional argument \code{extra\_controls}: qubits that are added as controls of the
+multicontrolled NOT of step 2. Then $b$ is flipped iff all vertices are dominated \emph{and} all extra
+controls are 1. This is the ``controlled version'' of the function seen in the course, and it costs only the
+extra controls of one gate. \code{AllDominated} uses $L+n+k$ auxiliary qubits.
+
+\subsection{Ordered lists and the verifier (Section 1.5)}\label{sec:verifier}
+\paragraph{Less.} \code{Less(circuit, A, B, b)} flips $b$ iff $\mathrm{number}(A)<\mathrm{number}(B)$, without
+auxiliary qubits (Figure~\ref{fig:less}). After CNOTs from $B[i]$ to $A[i]$, $A[i]=1$ exactly at the positions where the
+numbers differ. $A<B$ iff at the most significant differing position $j$ we have $B[j]=1$. So for
+$j=L-1,\dots,0$ a multicontrolled NOT fires iff $A[i]=0$ for all $i>j$ (X-wrapped controls), $A[j]=1$ and
+$B[j]=1$. At most one of these gates fires. Going from $j$ to $j-1$ only one more X is needed
+(on $A[j]$), so the circuit uses $L-1$ X gates before and after, $2L$ CNOTs and $L$ multicontrolled NOTs.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/circuit_less_3bit.png}
+\caption{\code{Less} for 3-bit numbers: the gate for $j=2$ has controls $A_2,B_2$; the gate for $j=1$ has
+controls $\neg A_2, A_1, B_1$; the gate for $j=0$ has controls $\neg A_2,\neg A_1, A_0, B_0$.}
+\label{fig:less}
+\end{figure}
+
+\paragraph{Ordered.} \code{Ordered(circuit, A\_list, AUX, b)} computes $c_i=[A_i<A_{i+1}]$ into auxiliary qubits
+$c_1,\dots,c_{k-1}$ with \code{Less}, applies a multicontrolled NOT with controls $c_1,\dots,c_{k-1}$ and target
+$b$, and resets the $c_i$ by repeating the computation. For $k=1$ the condition always holds and the function
+simply applies X to $b$.
+
+\paragraph{Verifier.} The verifier must flip $b$ iff the list is ordered and dominating. Hint~3 of the
+assignment computes \code{Ordered} into a qubit $o$ and \code{AllDominated} into a qubit $a$, applies
+CCNOT$(o,a,b)$ and repeats both computations to reset $o$ and $a$. This works (we implemented it as
+\code{VerifierHint} and tested it), but \code{AllDominated} is applied twice and each application
+already contains a compute and an uncompute pass. Our \code{Verifier} instead uses the controlled version of
+\code{AllDominated}:
+\begin{lstlisting}
+def Verifier(G, circuit, A_list, AUX, b):
+    o, rest = AUX[0], list(AUX[1:])
+    Ordered(circuit, A_list, rest, o)                        # o = [A_1 < ... < A_k]
+    AllDominated(G, circuit, A_list, rest, b, extra_controls=[o])
+    Ordered(circuit, A_list, rest, o)                        # reset o
+\end{lstlisting}
+\code{AllDominated} flips $b$ iff all vertices are dominated and $o=1$, which is exactly the verifier. This
+saves the qubit $a$ and halves the number of gates (Table~\ref{tab:gates}). \code{Ordered} and
+\code{AllDominated} are applied one after the other, so they share the remaining auxiliary qubits
+($k-1\le L+n+k$).
+
+\paragraph{Qubit count.} With $L=\log_2 n$, our verifier uses
+\[
+Q \;=\; \underbrace{kL}_{\text{input}} + \underbrace{1}_{b} + \underbrace{1}_{o} + \underbrace{L}_{B}
+      + \underbrace{n}_{e_0..e_{n-1}} + \underbrace{k}_{d_1..d_k}
+\]
+qubits; the Hint~3 variant uses one more (the qubit $a$), which gives the numbers stated in the assignment
+(22 for $n=8,k=2$; 33 for $n=16,k=2$). Table~\ref{tab:qubits} lists both. The dominant term is $n$: one
+qubit per vertex is needed to hold the $n$ partial results $e_v$ at the same time.
+
+\begin{table}[H]
+\centering\small
+\input{tables/qubit_counts.tex}
+\caption{Number of qubits of the verifier, including the output qubit.}
+\label{tab:qubits}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\input{tables/verifier_gate_counts.tex}
+\caption{Gates of one application of the verifier on the four test graphs, for our verifier and for the
+variant of Hint~3 (as built, before transpilation).}
+\label{tab:gates}
+\end{table}
+
+\subsection{Grover's algorithm with a unique solution (Section 1.6)}\label{sec:grover}
+\code{grover.py} contains the Grover circuit. The qubit layout is: qubits $0,\dots,kL-1$ hold
+$A_1,\dots,A_k$ (the search register), qubit $kL$ is the output $b$, the remaining qubits are \code{AUX}.
+\begin{enumerate}
+  \item The output qubit is prepared in $\lvert -\rangle = H\lvert 1\rangle$ and H gates put the search register
+        in the uniform superposition over all $N=2^{kL}=n^k$ lists.
+  \item Each Grover iteration applies the oracle and the diffusion operator. The oracle is the verifier itself:
+        with $b$ in $\lvert -\rangle$, phase kickback gives $\lvert x\rangle\lvert -\rangle\mapsto
+        (-1)^{\mathrm{Verifier}(x)}\lvert x\rangle\lvert -\rangle$. Because the verifier returns every auxiliary
+        qubit to $\lvert 0\rangle$ for every basis input, no garbage stays entangled with $\lvert x\rangle$ and
+        the different lists keep interfering. The diffusion operator is the one of Lecture~05
+        (H and X on the search register, a multicontrolled Z realised as H--MCX--H, X and H).
+  \item The search register is measured. Qiskit prints the most significant classical bit on the left, so
+        \code{decode\_bitstring} reverses the string before reading $A_1,\dots,A_k$.
+\end{enumerate}
+Only the ordered lists can be accepted, so the verifier accepts exactly $M$ lists, where $M$ is the number
+of dominating sets of size exactly $k$. With a unique solution ($M=1$), $\sin\theta=1/\sqrt{N}$ and we apply
+$\lfloor\frac{\pi}{4}\sqrt{N}\rfloor$ iterations, rounded down as required. After $j$ iterations the success
+probability is $\sin^2((2j+1)\theta)$.
+
+\paragraph{Simulation.} The search register is in superposition, so Grover's algorithm needs a statevector
+simulation (\code{AerSimulator(method="statevector")}). The circuits consist almost entirely of X, CNOT and
+multicontrolled NOT gates, which are permutations of the basis states. For such circuits Aer's gate fusion
+(which merges consecutive gates into dense matrices) slowed the simulation down: one iteration on graph (c)
+took 8.6\,s with fusion and 3.0\,s without it, so we disable fusion. We also use single precision; since
+almost all gates are permutations this does not change the results (Section~\ref{sec:unique} shows agreement
+with the theory to $10^{-6}$). Circuits are transpiled with \code{optimization\_level=1}, which keeps the gate
+set (Aer supports \code{mcx} natively) and removes cancelling pairs. To obtain the success probability for
+every $j$ from a single run, the circuit stores the exact probabilities of the search register after every
+iteration with Aer's \code{save\_probabilities} instruction; this does not alter the state.
+
+\subsection{Grover's algorithm with multiple solutions (Section 1.8)}\label{sec:bbht}
+When $M$ is unknown we use the simplified BBHT algorithm of the assignment (\code{bbht\_search}):
+\begin{lstlisting}
+m, total = 1, 0
+repeat:
+    j = random integer in {0, ..., ceil(m)-1}
+    run Grover with j iterations, measure a list x;  total += j
+    if x is ordered and dominating (checked classically): return x
+    if total > budget: return "no solution"
+    m = min(6/5 * m, sqrt(N))
+\end{lstlisting}
+A returned list is always correct because it is checked classically; the only possible error is answering
+``no solution'' when solutions exist.
+
+\paragraph{Choice of the budget.} We use a budget of $c\sqrt{N}$ Grover iterations with $c=4$. To justify
+this choice we simulated the classical model of the algorithm, in which a round with $j$ iterations succeeds
+with probability $\sin^2((2j+1)\theta)$, $\sin\theta=\sqrt{M/N}$ (our circuits reproduce these probabilities,
+Section~\ref{sec:unique}), with 20\,000 runs for each $(N,M)$
+(\code{Experiments/scripts/budget\_analysis.py}). Table~\ref{tab:budget} and Figure~\ref{fig:budget} give the
+probability that a run exceeds the budget before finding a solution. The worst case is $M=1$. With $c=4$ this
+probability is at most $10^{-4}$ for every $N$ up to 4096 (0 or 1--2 failures out of 20\,000), while with $c=2$
+it is already 2--4\,\% for $N\ge 512$. The reason is the one used in the BBHT analysis: once $m\ge 1/\sin(2\theta)$
+(about $\frac12\sqrt{N/M}$), a round succeeds with probability at least $1/4$ [BBHT, Lemma~2]. Growing $m$ by a
+factor $6/5$ up to that point costs on average about $1.5\sqrt{N}$ iterations, so a budget of $4\sqrt{N}$
+leaves room for several rounds with success probability $\ge 1/4$, and the failure probability decreases
+geometrically with every further round. On the other hand, a larger budget is paid in full on every instance
+without solutions; $4\sqrt{N}$ is about five times the $\frac{\pi}{4}\sqrt{N}$ iterations of a single Grover run,
+so the cost of answering ``no solution'' is still $O(\sqrt{N})$.
+
+\begin{table}[H]
+\centering\small
+\input{tables/budget_analysis.tex}
+\caption{Classical model of the simplified BBHT algorithm (20\,000 runs per row): mean number of Grover
+iterations until success without a budget, and probability of a wrong ``no solution'' answer for a budget
+of $c\sqrt{N}$ iterations.}
+\label{tab:budget}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{figures/budget_false_negative.png}
+\caption{Probability of a wrong ``no solution'' answer as a function of the budget factor $c$, for $M=1$
+(values of 0 are drawn at $10^{-5}$).}
+\label{fig:budget}
+\end{figure}
+
+\paragraph{Sampling in the experiments.} The algorithm is randomised, so it has to be run many times
+(Section~\ref{sec:multiple}). \code{GroverSampler} provides the measurements: in mode \code{"fresh"} every
+measurement is a new Aer execution of the circuit with $j$ iterations and one shot. In mode
+\code{"distribution"} the circuit with $j_{\max}=\lceil\sqrt{N}\rceil-1$ iterations is simulated once,
+storing the exact output distribution after every $j\le j_{\max}$, and a measurement with $j$ iterations is
+drawn from the distribution for $j$. Both modes sample the output distribution of the same circuits, so they
+are statistically equivalent; the second one makes thousands of repetitions affordable. We ran both modes on
+three instances to confirm that they agree (Table~\ref{tab:multiple}).
+
+%=====================================================================
+\section{Correctness tests}\label{sec:tests}
+%=====================================================================
+\code{Implementation/tests/test\_circuits.py} tests every function. For each function and test instance the
+circuit is built once; then, for each test case,
+\begin{enumerate}
+  \item the input registers are initialised with numbers of up to 4 bits using X gates, the output qubit with a
+        bit $b_0\in\{0,1\}$ (chosen at random) and all auxiliary qubits with $\lvert 0\rangle$;
+  \item the function is applied and \emph{all} qubits are measured with Qiskit Aer, method
+        \code{matrix\_product\_state}, after transpiling the circuit for the simulator, as suggested in the
+        assignment (4 shots);
+  \item the test passes iff the output qubit is $b_0\oplus f(\text{inputs})$, where $f$ is computed classically,
+        the input registers are unchanged, every auxiliary qubit is 0, and all shots agree.
+\end{enumerate}
+The inputs are all possible inputs when there are at most 256 of them; otherwise a random sample that contains
+all accepted inputs (when there are few) and rejected ones. In addition, every circuit is evaluated on
+\emph{all} possible inputs by a classical evaluation of the same Qiskit circuit, which is possible because
+X, CNOT, CCNOT and MCX map basis states to basis states (\code{classical\_evaluation}). The Graph class is
+tested separately (example of the assignment, duplicate edges, self-loops, reading a file).
+
+\paragraph{A pitfall.} To save time, each circuit is transpiled once and the X gates of the input are prepended
+afterwards. By default, Qiskit's transpiler assumes that all qubits start in $\lvert 0\rangle$ and may use
+``clean'' qubits as ancillas when it decomposes multicontrolled NOT gates. In our first run this made many Aer
+tests fail, although the classical evaluation passed: the transpiler had used input qubits as clean ancillas.
+Transpiling with \code{qubits\_initially\_zero=False} fixed it. This is a property of the test setup, not of the
+circuits.
+
+\begin{table}[H]
+\centering\small
+\input{tables/correctness_summary.tex}
+\caption{Summary of the correctness tests (details per instance in Appendix~\ref{app:tests} and in
+\code{Experiments/results/correctness/}). ``Max qubits'' is the largest circuit tested.}
+\label{tab:correctness}
+\end{table}
+
+All 3804 test cases simulated with Aer and all 14\,108 inputs of the exhaustive check passed
+(Table~\ref{tab:correctness}), as did the 6 tests of the Graph class: every function computes the expected
+output, leaves its input registers unchanged, returns every auxiliary qubit to $\lvert 0\rangle$ and gives the
+same outcome in every shot. The largest circuits tested are the verifiers of a 16-vertex graph with 4-bit
+registers and $k=2$ (32 qubits, 33 for the Hint~3 variant); the 25-qubit verifier of graph (d) was simulated
+with Aer on 128 of its 512 inputs, among them the accepted list $(0,4,7)$ and the non-increasing orderings
+$(0,7,4)$ and $(7,0,4)$ of the same set, which are correctly rejected; all 512 inputs passed the exhaustive check. The whole test suite ran in about 29 minutes; most of this time is spent in the simulation of
+the largest verifiers, because the transpiler decomposes their multicontrolled NOT gates (up to 17 controls)
+into tens of thousands of one- and two-qubit gates for the matrix product state simulator.
+
+%=====================================================================
+\section{Experimental evaluation}\label{sec:experiments}
+%=====================================================================
+\subsection{Unique solution (Section 1.7)}\label{sec:unique}
+We ran Grover's algorithm on the four graphs of Figure~1 of the assignment, which are stored as
+\code{fig1a\_star3}, \code{fig1b\_path3\_isolated}, \code{fig1c\_two\_stars\_joined} and
+\code{fig1d\_two\_stars\_isolated}. A brute-force check (\code{classical.py}) confirms that each has exactly
+one dominating set of size $k$ and none of size $k-1$: $\{0\}$, $\{1,3\}$, $\{0,4\}$ and $\{0,4,7\}$.
+Each circuit was run once with 4096 shots (\code{Experiments/scripts/run\_unique.py}).
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{tables/unique_solution.tex}
+\caption{Grover's algorithm with a unique solution. ``Qubits (H3)'' is the count of the Hint~3 verifier
+(for comparison only; all runs use our verifier). ``Valid shots'': shots whose measured list is ordered and
+dominating. ``Time'': Aer simulation time.}
+\label{tab:unique}
+\end{table}
+
+On all four graphs the most frequent outcome is the unique solution, and the fraction of valid shots agrees
+with $\sin^2((2j+1)\theta)$ within the statistical error of 4096 shots (for graph (b), 0.9595 measured against
+0.9613, with standard error $\sqrt{p(1-p)/4096}\approx 0.003$). The exact probabilities stored during the runs
+differ from the theory by less than $4\cdot 10^{-6}$ for every $j$ (single-precision rounding), see
+Figure~\ref{fig:unique}. Graph (a) shows why the number of iterations is rounded down:
+$\frac{\pi}{4}\sqrt{4}\approx 1.57$; one iteration finds $\{0\}$ with probability 1, two iterations only with
+probability $1/4$. Graph (d) is the largest test: 25 qubits and 17 iterations over $N=512$ lists, and 4095 of the
+4096 shots returned $\{0,4,7\}$. Its simulation took 3516\,s, but for most of that time the two CPU cores
+were shared with other experiments; from the time per iteration of graph (c) (2.9\,s for 21 qubits) we
+estimate about one minute per iteration, i.e.\ roughly 17 minutes, for a run on an otherwise idle machine.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/unique_success_vs_iterations.png}
+\caption{Probability of measuring the solution after $j$ Grover iterations: simulation (dots) and
+$\sin^2((2j+1)\theta)$ (line). The dashed line marks $\lfloor\frac{\pi}{4}\sqrt{N}\rfloor$. For (a)--(c) the
+circuit was run with more iterations than needed to show the oscillation; for (d) the data comes from the
+main run.}
+\label{fig:unique}
+\end{figure}
+
+\subsection{Multiple solutions (Section 1.9)}\label{sec:multiple}
+We evaluated the simplified BBHT algorithm on the eleven instances of Table~\ref{tab:multiple}: eight with
+$1<M\le 16$ solutions (including the example of the assignment, the path $0-1-2-3$ with $k=2$ and $M=4$, and
+the extreme case $K_4$ with $k=1$, where every list is a solution) and three without solution ($k$ smaller
+than the domination number: the path with $k=1$, graph (c) with $k=1$ and graph (d) with $k=2$). $M$ is
+computed by brute force. For each instance the algorithm was run 2000 times in \code{"distribution"} mode
+(\code{Experiments/scripts/run\_multiple.py}); on three instances it was also run 500 times with a fresh Aer
+execution for every measurement.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/multiple_solutions.tex}
+\caption{Simplified BBHT algorithm, 2000 runs per instance, budget $4\sqrt{N}$. ``Mean iter.'': average total
+number of Grover iterations of a run (until success or until the budget is exceeded); ``Meas.'': average number
+of measurements (rounds); ``Correct'': fraction of runs with the correct answer (a dominating set if $M>0$,
+``no solution'' if $M=0$); ``Fresh runs'': mean iterations over 500 runs with fresh Aer executions.}
+\label{tab:multiple}
+\end{table}
+
+\paragraph{Correctness of the answers.} All runs gave the correct answer: on the eight instances with
+solutions every one of the 2000 runs returned a dominating set of size $k$, and on the three instances without
+solution every run answered ``no solution''. A returned list is always correct because it is checked
+classically; the only possible error, a wrong ``no solution'', did not occur, as expected from the budget
+analysis of Section~\ref{sec:bbht}. The runs with fresh Aer executions agree with the distribution mode within
+the statistical error (path $k=2$: $0.71\pm0.09$ against $0.66\pm0.03$ iterations, 95\,\% intervals; star
+$k=2$: 0.76 against 0.77; path $k=1$: 9 against 9).
+
+\paragraph{Number of iterations.} On every instance with solutions the average number of Grover iterations is
+below $\frac{\pi}{4}\sqrt{N/M}$, the number one would use if $M$ were known (Figure~\ref{fig:bbht}). On such
+small instances this is expected. The algorithm starts with $m=1$, i.e.\ with $j=0$: it measures uniformly
+random lists, which are solutions with probability $M/N$ (between 3\,\% and 100\,\% here), and it stops as
+soon as a measured list is a solution, often after fewer iterations than the optimal number (for example on the
+path with $k=2$, $j=1$ already gives a solution with probability 1, Figure~\ref{fig:multiplecurve}). The extreme
+case is $K_4$ with $k=1$, where every list is a solution and the first measurement always succeeds. The ratio
+between the mean and $\frac{\pi}{4}\sqrt{N/M}$ grows with $N/M$: it is 0.42 for the path ($N/M=4$) and 0.77 for
+the graph with the fewest solutions (\emph{Stars+edges}, $N/M=32$). The classical model of
+Table~\ref{tab:budget} shows how this continues for larger $N$: with $M=1$ the mean is $0.6$ iterations for
+$N=4$ but $81.9\approx 1.6\cdot\frac{\pi}{4}\sqrt{N}$ for $N=4096$. Asymptotically the algorithm therefore
+pays a constant factor for not knowing $M$, but its cost remains $O(\sqrt{N/M})$, as shown by Boyer et al.
+
+\paragraph{Instances without solution.} Here the algorithm always stops after the first round in which the
+total exceeds the budget, so it uses slightly more than $4\sqrt{N}$ iterations: 9 for $N=4$ (budget 8), 12.3 for
+$N=8$ (budget 11.3) and 35.0 for $N=64$ (budget 32), with 15 to 19 measurements. This is the price of a reliable
+``no solution'' answer; it is about five times the cost of one Grover search with $\frac{\pi}{4}\sqrt{N}$
+iterations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/bbht_mean_iterations.png}
+\caption{Average total number of Grover iterations of the BBHT algorithm (with 95\,\% confidence intervals)
+compared with $\frac{\pi}{4}\sqrt{N/M}$, for the instances with solutions.}
+\label{fig:bbht}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/bbht_iterations_histograms.png}
+\caption{Distribution of the total number of Grover iterations per run, for every instance (grey: no
+solution, where every run uses the whole budget).}
+\label{fig:bbhthist}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/multiple_success_vs_iterations.png}
+\caption{Probability that the measured list is a solution after $j$ iterations for four instances with
+several solutions: simulation (dots) and $\sin^2((2j+1)\theta)$, $\sin\theta=\sqrt{M/N}$ (line).}
+\label{fig:multiplecurve}
+\end{figure}
+
+\subsection{Cost of the simulation}
+The cost of the simulation is determined by the number of qubits, not by the number of iterations.
+Each additional qubit doubles the size of the state vector and the time of every gate: one iteration takes a few
+milliseconds for graphs (a) and (b) (11 and 14 qubits), 2.9\,s for graph (c) (21 qubits) and about one minute for
+graph (d) (25 qubits, a state of $2^{25}$ amplitudes, 256\,MB in single precision). A graph with 16 vertices and
+$k=2$ would need 32 qubits, i.e.\ 32\,GB of memory for a single-precision state vector, which is beyond a laptop;
+this is what limits the Grover experiments to graphs with 8 vertices. The verifier alone can still be tested on
+basis states for such graphs, and we did so for a 16-vertex graph (32 and 33 qubits, Appendix~\ref{app:tests}).
+Our verifier saves one qubit and half of the gates compared with the variant of Hint~3, so its simulation
+is about four times faster (half the state size, half the gates).
+
+%=====================================================================
+\section{Discussion}
+%=====================================================================
+\paragraph{Summary.} All functions of the assignment were implemented with the allowed gates and tested
+(Section~\ref{sec:tests}). Used as an oracle, the verifier makes Grover's algorithm find the unique dominating
+set of all four test graphs with the predicted probability, and the simplified BBHT algorithm with a budget
+of $4\sqrt{N}$ iterations answered correctly in all runs, both with and without solutions.
+
+\paragraph{Real hardware.} Running these circuits on a real device is not realistic. Decomposed into CNOT and
+one-qubit gates (\code{transpile} with basis \code{cx}, \code{u}), one application of the verifier for graph (d)
+contains about 32\,000 CNOTs and has depth about 60\,000; 17 Grover iterations would need more than half a
+million CNOTs, before routing on a device with limited connectivity. With two-qubit error rates of the order of
+$10^{-3}$, the output would be pure noise. This is why the project uses a simulator.
+
+\paragraph{Where the qubits go.} The largest term in the qubit count is $n$, because the $n$ results $e_v$
+must be available at the same time for the final AND. Two improvements are possible, which we did not implement
+because the assignment prescribes the structure of the circuits:
+\begin{itemize}
+  \item Inside \code{AllDominated} the register $B$ always holds a known vertex $v$. A specialised version of
+        \code{Dominated} could test $A_i\in N[v]$ directly with $|N[v]|$ multicontrolled NOTs on the $L$ qubits
+        of $A_i$, which removes the register $B$ ($L$ qubits) and the equality test, and most of the X gates.
+  \item The search space contains all $n^k$ lists, but only the $\binom{n}{k}$ increasing lists can be
+        accepted (56 of 512 for graph (d)). The number of Grover iterations is $\frac{\pi}{4}\sqrt{n^k}$, so for
+        fixed $k$ the encoding costs a factor of about $\sqrt{k!}$ compared with a search over sets only.
+        Representing a set by $n$ qubits (one per vertex) avoids this, but then the search space is $2^n$ and
+        the verifier must count the selected vertices.
+\end{itemize}
+
+\paragraph{The budget.} Our analysis shows that the budget is a trade-off between a wrong ``no solution''
+answer and the cost of the correct ``no solution'' answer. A budget of $4\sqrt{N}$ makes the first
+probability negligible (below $10^{-4}$ for $N\le 4096$) at a cost of about five Grover searches when there is
+no solution.
+
+%=====================================================================
+\section{How to reproduce the results}
+%=====================================================================
+\begin{lstlisting}[language=bash]
+pip install -r Implementation/requirements.txt
+cd Implementation
+python tests/test_circuits.py                  # correctness tests (~30 min; --quick: fewer cases)
+python main.py ../Experiments/datasets/fig1c_two_stars_joined.txt 2 --mode unique
+python main.py ../Experiments/datasets/path4.txt 2 --mode multiple
+cd ../Experiments/scripts
+python run_unique.py                          # Section 1.7, graph (d) takes the longest
+python run_iteration_sweep.py                 # success probability vs. iterations
+python budget_analysis.py                     # choice of the BBHT budget
+python run_multiple.py                        # Section 1.9
+python make_figures_and_tables.py             # plots and tables in Experiments/results
+\end{lstlisting}
+
+\begin{thebibliography}{9}
+\bibitem{grover} L.~K.~Grover. A fast quantum mechanical algorithm for database search.
+  \emph{Proceedings of the 28th Annual ACM Symposium on Theory of Computing (STOC)}, 212--219, 1996.
+\bibitem{bbht} M.~Boyer, G.~Brassard, P.~H{\o}yer, A.~Tapp. Tight bounds on quantum searching.
+  \emph{Fortschritte der Physik} 46(4--5):493--505, 1998.
+\bibitem{nc} M.~A.~Nielsen, I.~L.~Chuang. \emph{Quantum Computation and Quantum Information}. Cambridge
+  University Press, 2010.
+\bibitem{lecture} M.~de Oliveira Oliveira. QPROG Lecture 05: Quantum Search. Stockholm University, 2026.
+\bibitem{qiskit} Qiskit and Qiskit Aer documentation, \url{https://quantum.cloud.ibm.com/docs} and
+  \url{https://qiskit.github.io/qiskit-aer/}.
+\end{thebibliography}
+
+\appendix
+\section{Detailed results of the correctness tests}\label{app:tests}
+\begin{center}\footnotesize
+\input{tables/correctness_detail.tex}
+\end{center}
+
+\section{Example: the circuit of \code{Dominated}}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/circuit_dominated_star3_k1.png}
+\caption{\code{Dominated} for the star with 3 leaves and $k=1$: \code{Adj} and \code{Equal} into $d$, the OR
+(for $k=1$ simply a CNOT surrounded by X gates, then X on $b$), and the uncomputation of $d$.}
+\end{figure}
+
+\end{document}

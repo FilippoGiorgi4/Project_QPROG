@@ -1,0 +1,7 @@
+test,passed
+set_number_vertices creates n empty sub-lists,True
+"example of the assignment gives adj_list [[1,3],[0,2,3],[1,3],[0,1,2],[]]",True
+adding an existing edge (in either order) adds nothing,True
+self-loop is rejected,True
+read_from_file reads n and all edges,True
+print() runs,True

@@ -1,0 +1,78 @@
+{
+  "label": "a",
+  "dataset": "fig1a_star3",
+  "n": 4,
+  "k": 1,
+  "edges": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ]
+  ],
+  "N": 4,
+  "M": 1,
+  "solutions": [
+    [
+      0
+    ]
+  ],
+  "domination_number": 1,
+  "num_qubits": 11,
+  "iterations": 1,
+  "verifier_gate_counts": {
+    "x": 294,
+    "mcx": 97,
+    "cx": 72,
+    "ccx": 16
+  },
+  "transpiled_gate_counts": {
+    "x": 294,
+    "mcx": 97,
+    "cx": 73,
+    "ccx": 16,
+    "u2": 3,
+    "h": 2,
+    "save_probabilities": 2,
+    "u1": 2,
+    "measure": 2
+  },
+  "shots": 4096,
+  "valid_shots": 4096,
+  "measured_success_rate": 1.0,
+  "theoretical_success": 1.0,
+  "success_per_iteration_simulated": [
+    0.2499999701976776,
+    0.9999998211860657
+  ],
+  "success_per_iteration_theory": [
+    0.25,
+    1.0
+  ],
+  "top_outcomes": [
+    {
+      "list": [
+        0
+      ],
+      "count": 4096,
+      "valid": true
+    }
+  ],
+  "build_transpile_seconds": 0.09891063100008068,
+  "simulation_seconds": 0.017355678999820157,
+  "seed": 2026,
+  "environment": {
+    "python": "3.13.18",
+    "qiskit": "2.6.3",
+    "qiskit_aer": "0.18.4",
+    "numpy": "2.5.3",
+    "machine": "Linux x86_64, 2 CPU cores"
+  }
+}

@@ -1,0 +1,923 @@
+{
+  "instances": [
+    {
+      "label": "P4, k=2",
+      "dataset": "path4",
+      "n": 4,
+      "k": 2,
+      "N": 16,
+      "M": 4,
+      "solutions": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "domination_number": 2,
+      "num_qubits": 14,
+      "budget": 16.0,
+      "budget_factor": 4,
+      "j_max": 3,
+      "distribution_simulation_seconds": 0.20480593699994643,
+      "success_per_j_simulated": [
+        0.25,
+        1.0,
+        0.25,
+        0.25
+      ],
+      "success_per_j_theory": [
+        0.25,
+        1.0,
+        0.24999999999999956,
+        0.2500000000000001
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 0.6565,
+        "std_iterations": 0.7333325564293185,
+        "median_iterations": 1.0,
+        "p90_iterations": 1.0,
+        "max_iterations": 12.0,
+        "mean_rounds": 2.185,
+        "pi4_sqrt_N_over_M": 1.5707963267948966
+      },
+      "iterations_histogram": [
+        781,
+        1190,
+        9,
+        9,
+        2,
+        2,
+        0,
+        4,
+        1,
+        0,
+        0,
+        0,
+        2
+      ],
+      "seed": 2026,
+      "summary_fresh_mode": {
+        "trials": 500,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 0.712,
+        "std_iterations": 0.9731135081785677,
+        "median_iterations": 1.0,
+        "p90_iterations": 1.0,
+        "max_iterations": 13.0,
+        "mean_rounds": 2.254,
+        "pi4_sqrt_N_over_M": 1.5707963267948966,
+        "seconds": 13.7299552150007
+      }
+    },
+    {
+      "label": "C4, k=2",
+      "dataset": "cycle4",
+      "n": 4,
+      "k": 2,
+      "N": 16,
+      "M": 6,
+      "solutions": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "domination_number": 2,
+      "num_qubits": 14,
+      "budget": 16.0,
+      "budget_factor": 4,
+      "j_max": 3,
+      "distribution_simulation_seconds": 0.34897963100002016,
+      "success_per_j_simulated": [
+        0.375,
+        0.8437499909778106,
+        0.023437505758922436,
+        0.9902343725223075
+      ],
+      "success_per_j_theory": [
+        0.37499999999999994,
+        0.8437500000000002,
+        0.023437499999999833,
+        0.9902343749999999
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 0.5505,
+        "std_iterations": 0.7679483200783471,
+        "median_iterations": 0.0,
+        "p90_iterations": 1.0,
+        "max_iterations": 8.0,
+        "mean_rounds": 2.014,
+        "pi4_sqrt_N_over_M": 1.282549830161864
+      },
+      "iterations_histogram": [
+        1080,
+        816,
+        71,
+        13,
+        7,
+        6,
+        4,
+        2,
+        1
+      ],
+      "seed": 2027
+    },
+    {
+      "label": "Star3, k=2",
+      "dataset": "fig1a_star3",
+      "n": 4,
+      "k": 2,
+      "N": 16,
+      "M": 3,
+      "solutions": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "domination_number": 1,
+      "num_qubits": 14,
+      "budget": 16.0,
+      "budget_factor": 4,
+      "j_max": 3,
+      "distribution_simulation_seconds": 0.28398063600025125,
+      "success_per_j_simulated": [
+        0.1875,
+        0.9492187570003832,
+        0.6159667731194403,
+        4.5776519863893595e-05
+      ],
+      "success_per_j_theory": [
+        0.18749999999999997,
+        0.94921875,
+        0.6159667968749999,
+        4.5776367187502426e-05
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 0.774,
+        "std_iterations": 0.7564457052905559,
+        "median_iterations": 1.0,
+        "p90_iterations": 1.0,
+        "max_iterations": 17.0,
+        "mean_rounds": 2.416,
+        "pi4_sqrt_N_over_M": 1.8137993642342176
+      },
+      "iterations_histogram": [
+        637,
+        1248,
+        82,
+        19,
+        6,
+        5,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "seed": 2028,
+      "summary_fresh_mode": {
+        "trials": 500,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 0.76,
+        "std_iterations": 0.7290150381519599,
+        "median_iterations": 1.0,
+        "p90_iterations": 1.0,
+        "max_iterations": 9.0,
+        "mean_rounds": 2.388,
+        "pi4_sqrt_N_over_M": 1.8137993642342176,
+        "seconds": 14.847370344999945
+      }
+    },
+    {
+      "label": "P4, k=3",
+      "dataset": "path4",
+      "n": 4,
+      "k": 3,
+      "N": 64,
+      "M": 4,
+      "solutions": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "domination_number": 2,
+      "num_qubits": 17,
+      "budget": 32.0,
+      "budget_factor": 4,
+      "j_max": 7,
+      "distribution_simulation_seconds": 70.31179351299988,
+      "success_per_j_simulated": [
+        0.0625,
+        0.47265623982820953,
+        0.9084472608346332,
+        0.9613189703125571,
+        0.5817041298644244,
+        0.1254916588773478,
+        0.020380784893906406,
+        0.36491294539915065
+      ],
+      "success_per_j_theory": [
+        0.0625,
+        0.47265625,
+        0.908447265625,
+        0.9613189697265625,
+        0.5817041397094724,
+        0.1254916787147522,
+        0.020380768924951515,
+        0.36491288826800855
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 1.8765,
+        "std_iterations": 1.5392960943993579,
+        "median_iterations": 1.0,
+        "p90_iterations": 4.0,
+        "max_iterations": 19.0,
+        "mean_rounds": 3.858,
+        "pi4_sqrt_N_over_M": 3.141592653589793
+      },
+      "iterations_histogram": [
+        220,
+        829,
+        407,
+        288,
+        144,
+        67,
+        20,
+        12,
+        5,
+        4,
+        0,
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "seed": 2029
+    },
+    {
+      "label": "K4, k=1",
+      "dataset": "complete4",
+      "n": 4,
+      "k": 1,
+      "N": 4,
+      "M": 4,
+      "solutions": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "domination_number": 1,
+      "num_qubits": 11,
+      "budget": 8.0,
+      "budget_factor": 4,
+      "j_max": 1,
+      "distribution_simulation_seconds": 0.07690490100003444,
+      "success_per_j_simulated": [
+        1.0,
+        1.0
+      ],
+      "success_per_j_theory": [
+        1.0,
+        1.0
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 0.0,
+        "std_iterations": 0.0,
+        "median_iterations": 0.0,
+        "p90_iterations": 0.0,
+        "max_iterations": 0.0,
+        "mean_rounds": 1.0,
+        "pi4_sqrt_N_over_M": 0.7853981633974483
+      },
+      "iterations_histogram": [
+        2000
+      ],
+      "seed": 2030
+    },
+    {
+      "label": "Stars+edges, k=2",
+      "dataset": "two_stars_extra_edges",
+      "n": 8,
+      "k": 2,
+      "N": 64,
+      "M": 2,
+      "solutions": [
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ]
+      ],
+      "domination_number": 2,
+      "num_qubits": 21,
+      "budget": 32.0,
+      "budget_factor": 4,
+      "j_max": 7,
+      "distribution_simulation_seconds": 215.84414998300053,
+      "success_per_j_simulated": [
+        0.03125,
+        0.25830078852141203,
+        0.6024245833257046,
+        0.89693651443063,
+        0.9991823171951482,
+        0.8596366593061461,
+        0.5458919376084623,
+        0.20991830797918726
+      ],
+      "success_per_j_theory": [
+        0.03125000000000001,
+        0.2583007812500001,
+        0.6024246215820311,
+        0.8969365358352662,
+        0.9991823155432941,
+        0.8596366611600388,
+        0.5458919990273895,
+        0.20991839986584881
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 3.396,
+        "std_iterations": 2.836936394079364,
+        "median_iterations": 3.0,
+        "p90_iterations": 7.0,
+        "max_iterations": 27.0,
+        "mean_rounds": 5.2525,
+        "pi4_sqrt_N_over_M": 4.442882938158366
+      },
+      "iterations_histogram": [
+        120,
+        499,
+        318,
+        276,
+        252,
+        164,
+        114,
+        89,
+        52,
+        40,
+        25,
+        18,
+        12,
+        8,
+        5,
+        1,
+        1,
+        2,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "seed": 2031
+    },
+    {
+      "label": "Star7, k=2",
+      "dataset": "star7",
+      "n": 8,
+      "k": 2,
+      "N": 64,
+      "M": 7,
+      "solutions": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          0,
+          7
+        ]
+      ],
+      "domination_number": 1,
+      "num_qubits": 21,
+      "budget": 32.0,
+      "budget_factor": 4,
+      "j_max": 7,
+      "distribution_simulation_seconds": 180.050620987,
+      "success_per_j_simulated": [
+        0.109375,
+        0.7182007136361621,
+        0.9869401477264007,
+        0.49673776022313365,
+        0.011619869131858626,
+        0.287688257734029,
+        0.8946644215252354,
+        0.8865190688712843
+      ],
+      "success_per_j_theory": [
+        0.10937500000000001,
+        0.7182006835937501,
+        0.9869401454925537,
+        0.49673774000257226,
+        0.011619872555456792,
+        0.28768821936760963,
+        0.894664380524777,
+        0.8865191048484053
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 1.2035,
+        "std_iterations": 1.2517472530797886,
+        "median_iterations": 1.0,
+        "p90_iterations": 2.0,
+        "max_iterations": 21.0,
+        "mean_rounds": 3.0035,
+        "pi4_sqrt_N_over_M": 2.3748208234474517
+      },
+      "iterations_histogram": [
+        393,
+        1127,
+        313,
+        115,
+        27,
+        14,
+        2,
+        2,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      "seed": 2032
+    },
+    {
+      "label": "2xK4, k=2",
+      "dataset": "two_complete4",
+      "n": 8,
+      "k": 2,
+      "N": 64,
+      "M": 16,
+      "solutions": [
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "domination_number": 2,
+      "num_qubits": 21,
+      "budget": 32.0,
+      "budget_factor": 4,
+      "j_max": 7,
+      "distribution_simulation_seconds": 215.8579255779996,
+      "success_per_j_simulated": [
+        0.25,
+        1.0,
+        0.25,
+        0.25,
+        1.0,
+        0.25,
+        0.25,
+        1.0
+      ],
+      "success_per_j_theory": [
+        0.25,
+        1.0,
+        0.24999999999999956,
+        0.2500000000000001,
+        1.0,
+        0.24999999999999967,
+        0.2500000000000008,
+        1.0
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 1.0,
+        "mean_iterations": 0.6485,
+        "std_iterations": 0.8001674099474253,
+        "median_iterations": 1.0,
+        "p90_iterations": 1.0,
+        "max_iterations": 13.0,
+        "mean_rounds": 2.23,
+        "pi4_sqrt_N_over_M": 1.5707963267948966
+      },
+      "iterations_histogram": [
+        827,
+        1132,
+        16,
+        11,
+        3,
+        4,
+        0,
+        0,
+        1,
+        4,
+        0,
+        1,
+        0,
+        1
+      ],
+      "seed": 2033
+    },
+    {
+      "label": "P4, k=1",
+      "dataset": "path4",
+      "n": 4,
+      "k": 1,
+      "N": 4,
+      "M": 0,
+      "solutions": [],
+      "domination_number": 2,
+      "num_qubits": 11,
+      "budget": 8.0,
+      "budget_factor": 4,
+      "j_max": 1,
+      "distribution_simulation_seconds": 0.09766383300029702,
+      "success_per_j_simulated": [
+        0.0,
+        0.0
+      ],
+      "success_per_j_theory": [
+        0.0,
+        0.0
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 0.0,
+        "mean_iterations": 9.0,
+        "std_iterations": 0.0,
+        "median_iterations": 9.0,
+        "p90_iterations": 9.0,
+        "max_iterations": 9.0,
+        "mean_rounds": 19.0635,
+        "pi4_sqrt_N_over_M": null
+      },
+      "iterations_histogram": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2000
+      ],
+      "seed": 2034,
+      "summary_fresh_mode": {
+        "trials": 500,
+        "correct_answer_rate": 1.0,
+        "found_rate": 0.0,
+        "mean_iterations": 9.0,
+        "std_iterations": 0.0,
+        "median_iterations": 9.0,
+        "p90_iterations": 9.0,
+        "max_iterations": 9.0,
+        "mean_rounds": 19.274,
+        "pi4_sqrt_N_over_M": null,
+        "seconds": 35.89821943700008
+      }
+    },
+    {
+      "label": "Fig1c, k=1",
+      "dataset": "fig1c_two_stars_joined",
+      "n": 8,
+      "k": 1,
+      "N": 8,
+      "M": 0,
+      "solutions": [],
+      "domination_number": 2,
+      "num_qubits": 17,
+      "budget": 11.313708498984761,
+      "budget_factor": 4,
+      "j_max": 2,
+      "distribution_simulation_seconds": 27.48170044699964,
+      "success_per_j_simulated": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "success_per_j_theory": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 0.0,
+        "mean_iterations": 12.339,
+        "std_iterations": 0.47348822112886174,
+        "median_iterations": 12.0,
+        "p90_iterations": 13.0,
+        "max_iterations": 13.0,
+        "mean_rounds": 14.819,
+        "pi4_sqrt_N_over_M": null
+      },
+      "iterations_histogram": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1322,
+        678
+      ],
+      "seed": 2035
+    },
+    {
+      "label": "Fig1d, k=2",
+      "dataset": "fig1d_two_stars_isolated",
+      "n": 8,
+      "k": 2,
+      "N": 64,
+      "M": 0,
+      "solutions": [],
+      "domination_number": 3,
+      "num_qubits": 21,
+      "budget": 32.0,
+      "budget_factor": 4,
+      "j_max": 7,
+      "distribution_simulation_seconds": 86.94454461600071,
+      "success_per_j_simulated": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "success_per_j_theory": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "summary_distribution_mode": {
+        "trials": 2000,
+        "correct_answer_rate": 1.0,
+        "found_rate": 0.0,
+        "mean_iterations": 34.954,
+        "std_iterations": 1.7164956098368838,
+        "median_iterations": 35.0,
+        "p90_iterations": 37.0,
+        "max_iterations": 39.0,
+        "mean_rounds": 17.218,
+        "pi4_sqrt_N_over_M": null
+      },
+      "iterations_histogram": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        511,
+        441,
+        357,
+        277,
+        221,
+        120,
+        73
+      ],
+      "seed": 2036
+    }
+  ],
+  "environment": {
+    "python": "3.13.18",
+    "qiskit": "2.6.3",
+    "qiskit_aer": "0.18.4",
+    "numpy": "2.5.3",
+    "machine": "Linux x86_64, 2 CPU cores"
+  }
+}
